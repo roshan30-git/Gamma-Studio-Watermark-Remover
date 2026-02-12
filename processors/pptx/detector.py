@@ -30,7 +30,7 @@ class PPTXWatermarkDetector:
         self.target_domain = target_domain.lower()
         self.corner_threshold = corner_threshold
 
-    def detect_watermarks(self, pptx_path):
+    def detect_watermarks(self, pptx_path, progress_callback=None):
         """
         Detect watermarks in a PPTX file.
 
@@ -60,9 +60,18 @@ class PPTXWatermarkDetector:
             logger.info(f"Target domain: {self.target_domain}")
             logger.info(f"Corner threshold: {self.corner_threshold * 100:.0f}%")
 
+            # Calculate total steps for progress
+            total_steps = len(prs.slide_masters) + sum(
+                len(m.slide_layouts) for m in prs.slide_masters
+            )
+            current_step = 0
+
             # Iterate through all slide masters
             for master_idx, master in enumerate(prs.slide_masters):
                 logger.info(f"\nSlide Master {master_idx + 1}:")
+                current_step += 1
+                if progress_callback:
+                    progress_callback("Detecting", current_step, total_steps)
 
                 # Check shapes in the slide master itself
                 master_results = self._check_shapes(
@@ -80,6 +89,9 @@ class PPTXWatermarkDetector:
                         layout.name if layout.name else f"Layout{layout_idx + 1}"
                     )
                     logger.info(f"  Checking Layout {layout_idx + 1}: {layout_name}")
+                    current_step += 1
+                    if progress_callback:
+                        progress_callback("Detecting", current_step, total_steps)
 
                     layout_results = self._check_shapes(
                         shapes=layout.shapes,

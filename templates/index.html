@@ -1,640 +1,890 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8" />
-    <title>Watermark Remover</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-          integrity="sha512-9usAa10IRO0HhonpyAIVpjrylPvoDwiPUiKdWk5t3PyolY1cOd4DSE0Ga+ri4AuTroPR5aQvXU9xC6qOPnzFeg=="
-          crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Gamma Studio - Watermark Remover</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
-        /* Original UI (unchanged) */
+        :root {
+            --bg-body: #09090b;
+            --bg-card: #18181b;
+            --bg-element: #27272a;
+            --text-main: #f4f4f5;
+            --text-muted: #a1a1aa;
+            --primary: #8b5cf6;
+            --primary-hover: #7c3aed;
+            --success: #10b981;
+            --error: #ef4444;
+            --border: #3f3f46;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --font-main: 'Inter', sans-serif;
+        }
+
         body {
-            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
-            color: #e0e0e0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-main);
             margin: 0;
-            padding: 20px;
-            box-sizing: border-box;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
             overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
         }
-        .container {
-            background: rgba(40, 40, 40, 0.95);
-            backdrop-filter: blur(10px);
-            padding: 32px 40px;
-            border-radius: 20px;
-            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
-            text-align: center;
-            width: 100%;
-            max-width: 650px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            position: relative;
+
+        /* --- Header --- */
+        header {
+            padding: 24px 40px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(9, 9, 11, 0.8);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 50;
         }
-        .logo-container {
-            margin-bottom: 40px;
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 1.25rem;
+            letter-spacing: -0.025em;
+        }
+
+        .logo svg {
+            width: 32px;
+            height: 32px;
+        }
+
+        /* --- Main Layout --- */
+        main {
+            flex: 1;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            gap: 20px;
-        }
-        .gamma-logo {
-            width: 150px;
-            height: auto;
-            filter: drop-shadow(0 0 8px rgba(123, 104, 238, 0.2));
-        }
-        h1 {
-            margin: 0;
-            color: #ddd;
-            font-weight: 300;
-            font-size: 1.8em;
-            letter-spacing: 1px;
+            padding: 40px 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
         }
 
-        .file-upload-wrapper {
-            position: relative;
+        /* --- Stepper --- */
+        .stepper {
+            display: flex;
+            align-items: center;
+            gap: 16px;
             margin-bottom: 40px;
-            cursor: pointer;
-        }
-        .file-upload-input {
-            position: absolute;
-            top: 0;
-            right: 0;
-            bottom: 0;
-            left: 0;
-            opacity: 0;
-            cursor: pointer;
             width: 100%;
-            z-index: 1;
-        }
-        .file-upload-button {
-            display: block;
-            padding: 20px 30px;
-            border-radius: 15px;
-            background: linear-gradient(135deg, #4a4a4a 0%, #555 100%);
-            color: #f0f0f0;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            border: 2px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
             position: relative;
-            overflow: hidden;
-            user-select: none;
         }
-        .file-upload-button::before {
+
+        .stepper::before {
             content: '';
             position: absolute;
-            top: 0;
-            left: -100%;
+            top: 16px;
+            left: 20px;
+            right: 20px;
+            height: 2px;
+            background: var(--bg-element);
+            z-index: 0;
+        }
+
+        .step {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .step-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bg-element);
+            border: 2px solid var(--bg-body);
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+
+        .step-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: color 0.3s ease;
+        }
+
+        .step.active .step-circle {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.2);
+        }
+
+        .step.active .step-label {
+            color: var(--primary);
+        }
+
+        .step.completed .step-circle {
+            background: var(--success);
+            color: white;
+        }
+
+        .step.completed .step-label {
+            color: var(--success);
+        }
+
+        /* --- View Container --- */
+        .view-container {
             width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
-            transition: left 0.5s;
-        }
-        .file-upload-button:hover::before {
-            left: 100%;
-        }
-        .file-upload-button:hover {
-            background: linear-gradient(135deg, #555 0%, #666 100%);
-            border-color: rgba(123, 104, 238, 0.3);
-            transform: translateY(-2px);
-            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.4);
+            position: relative;
         }
 
-        .file-upload-text {
-            display: block;
-            margin-top: 12px;
-            font-size: 0.9em;
-            color: #bbb;
-            font-style: normal;
-            word-break: break-all;
-        }
-
-        .file-meta {
-            margin-top: 6px;
-            font-size: 0.8em;
-            color: #999;
-        }
-
-        .file-type-hint {
-            display: block;
-            margin-top: 8px;
-            font-size: 0.8em;
-            color: #888;
-        }
-
-        button[type="submit"] {
-            padding: 15px 40px;
-            border: none;
-            border-radius: 15px;
-            background: linear-gradient(135deg, #7b68ee 0%, #6a5acd 100%);
-            color: #fff;
+        /* --- Dropzone --- */
+        .dropzone {
+            background: transparent;
+            border: 2px dashed var(--border);
+            border-radius: var(--radius-lg);
+            padding: 60px 20px;
+            text-align: center;
             cursor: pointer;
             transition: all 0.3s ease;
-            font-size: 1.1em;
-            font-weight: 500;
-            box-shadow: 0 4px 12px rgba(123, 104, 238, 0.2);
             position: relative;
             overflow: hidden;
         }
-        button[type="submit"]:hover {
-            background: linear-gradient(135deg, #6a5acd 0%, #5d4fb3 100%);
-            transform: translateY(-2px);
-            box-shadow: 0 8px 16px rgba(123, 104, 238, 0.25);
+
+        .dropzone:active,
+        .dropzone:hover,
+        .dropzone.drag-over {
+            border-color: var(--primary);
+            background: rgba(139, 92, 246, 0.03);
+            transform: scale(1.005);
         }
 
-        .notification {
-            margin-top: 20px;
-            padding: 14px 16px;
-            border-radius: 15px;
-            color: #fff;
-            display: block;
-            opacity: 0;
-            transform: translateY(6px);
-            transition: opacity 300ms ease, transform 300ms ease;
-        }
-        .notification.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
-        .notification.error {
-            background: rgba(211, 47, 47, 0.9);
-        }
-        .notification.success {
-            background: rgba(67, 160, 71, 0.9);
-        }
-        .notification.info {
-            background: rgba(33, 150, 243, 0.9);
-        }
-        .notification .close-btn {
-            float: right;
-            cursor: pointer;
-            margin-left: 12px;
-            opacity: 0.8;
-        }
-        .notification .close-btn:hover {
-            opacity: 1;
+        .dropzone-icon {
+            font-size: 3.5rem;
+            color: var(--bg-element);
+            margin-bottom: 20px;
+            transition: color 0.3s ease;
         }
 
-        .download-btn {
-            margin-top: 16px;
-            display: inline-block;
-            padding: 15px 35px;
-            border-radius: 15px;
-            background: linear-gradient(135deg, #7b68ee, #6a5acd);
-            color: white;
-            text-decoration: none;
-            font-size: 1.05em;
+        .dropzone:hover .dropzone-icon {
+            color: var(--primary);
+        }
+
+        .dropzone h2 {
+            margin: 0 0 8px 0;
+            font-size: 1.25rem;
             font-weight: 600;
         }
-        .download-btn:hover {
-            background: linear-gradient(135deg, #6a5acd, #5d4fb3);
-            transform: translateY(-2px);
+
+        .dropzone p {
+            color: var(--text-muted);
+            margin: 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
         }
 
-        .download-meta {
-            margin-top: 8px;
-            font-size: 0.8em;
-            color: #aaa;
+        .btn-upload {
+            margin-top: 24px;
+            display: inline-block;
+            background: var(--bg-element);
+            color: var(--text-main);
+            padding: 12px 24px;
+            border-radius: var(--radius-sm);
+            font-weight: 500;
+            transition: all 0.2s;
+            border: 1px solid var(--border);
+            pointer-events: none;
         }
 
-        /* Floating particles (unchanged) */
-        .particle {
-            position: fixed;
-            width: 3px;
-            height: 3px;
-            background: rgba(123, 104, 238, 0.2);
-            border-radius: 50%;
-            animation: float 8s infinite linear;
-        }
-        @keyframes float {
-            0% { transform: translateY(100vh); opacity: 0; }
-            10% { opacity: 1; }
-            90% { opacity: 1; }
-            100% { transform: translateY(-100px); opacity: 0; }
-        }
-
-        /* Overlay (spinner removed) */
-        .overlay {
-            position: absolute;
-            inset: 0;
-            background: rgba(0,0,0,0.55);
-            border-radius: 20px;
+        input[type="file"] {
             display: none;
+        }
+
+        /* --- File List (Queue) --- */
+        .file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+        }
+
+        .file-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .file-card.processing {
+            border-color: var(--primary);
+        }
+
+        .file-card.completed {
+            border-color: var(--success);
+        }
+
+        .file-card.error {
+            border-color: var(--error);
+        }
+
+        .fc-header {
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .fc-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(139, 92, 246, 0.1);
+            color: var(--primary);
+            border-radius: var(--radius-sm);
+            display: flex;
             align-items: center;
             justify-content: center;
-            flex-direction: column;
-            gap: 18px;
-            z-index: 60;
+            font-size: 1.25rem;
+            flex-shrink: 0;
         }
-        .overlay.show {
+
+        .fc-info {
+            flex: 1;
+            min-width: 0;
+            /* Text truncation fix */
+        }
+
+        .fc-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .fc-meta {
+            color: var(--text-muted);
+            font-size: 0.75rem;
             display: flex;
-        }
-        .overlay-text {
-            color: #fff;
-            font-weight: 600;
+            align-items: center;
+            gap: 8px;
         }
 
-        .overlay-subtext {
-            color: #ddd;
-            font-size: 0.85em;
+        .fc-status {
+            margin-left: auto;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
-        .drag-over {
-            border: 2px dashed rgba(123, 104, 238, 0.7);
-            border-radius: 16px;
+        /* Status Colors */
+        .status-pending {
+            color: var(--text-muted);
         }
 
-        .helper-text {
-            margin-top: 8px;
-            font-size: 0.8em;
-            color: #aaa;
+        .status-processing {
+            color: var(--primary);
         }
 
-        .footer-text {
+        .status-success {
+            color: var(--success);
+        }
+
+        .status-error {
+            color: var(--error);
+        }
+
+        /* Actions inside card */
+        .fc-action {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+        }
+
+        .fc-action:hover {
+            background: var(--bg-element);
+            color: var(--error);
+        }
+
+        .fc-progress {
+            height: 4px;
+            background: var(--bg-element);
+            width: 100%;
+            display: none;
+        }
+
+        .fc-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        /* --- Global Actions --- */
+        .global-actions {
             margin-top: 24px;
-            font-size: 0.75em;
-            color: #888;
-            line-height: 1.4;
-        }
-
-        .footer-text strong {
-            font-weight: 600;
-        }
-
-        .actions-row {
-            margin-top: 20px;
             display: flex;
             gap: 12px;
             justify-content: center;
-            flex-wrap: wrap;
+        }
+
+        .btn {
+            border: none;
+            padding: 14px 28px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+            flex: 1;
+            max-width: 200px;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
         }
 
         .btn-secondary {
-            padding: 10px 20px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.25);
             background: transparent;
-            color: #ddd;
-            font-size: 0.9em;
-            cursor: pointer;
-            transition: background 0.2s ease, color 0.2s ease, transform 0.1s ease;
-        }
-
-        .btn-secondary:hover:enabled {
-            background: rgba(123, 104, 238, 0.12);
-            color: #fff;
-            transform: translateY(-1px);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            flex: 1;
+            max-width: 200px;
         }
 
         .btn-secondary:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
+            opacity: 0.4;
         }
 
-        .progress-wrap {
-            width: 80%;
-            background: rgba(255,255,255,0.05);
-            padding: 6px;
-            border-radius: 12px;
+        /* --- Footer --- */
+        footer {
+            padding: 32px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            margin-top: auto;
         }
-        .progress-bar {
-            width: 0%;
-            height: 12px;
-            border-radius: 8px;
-            background: linear-gradient(90deg, #7b68ee, #6a5acd);
-            transition: width 200ms linear;
+
+        /* --- Toast --- */
+        #notification-area {
+            position: fixed;
+            bottom: 20px;
+            /* Bottom on mobile is better */
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .toast {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideUp 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--error);
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* --- Mobile Optimization --- */
+        @media (max-width: 640px) {
+            header {
+                padding: 16px 20px;
+            }
+
+            main {
+                padding: 24px 16px;
+            }
+
+            .stepper {
+                gap: 8px;
+                margin-bottom: 24px;
+            }
+
+            .step-label {
+                display: none;
+            }
+
+            /* Hide labels on small screens */
+            .step-circle {
+                width: 28px;
+                height: 28px;
+                font-size: 0.8rem;
+            }
+
+            .dropzone {
+                padding: 40px 16px;
+            }
+
+            .dropzone-icon {
+                font-size: 2.5rem;
+            }
+
+            .dropzone h2 {
+                font-size: 1.1rem;
+            }
+
+            .file-card {
+                border-radius: var(--radius-sm);
+            }
+
+            .fc-header {
+                padding: 12px;
+            }
+
+            .fc-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 1rem;
+            }
+
+            .fc-name {
+                font-size: 0.9rem;
+            }
+
+            .fc-meta {
+                font-size: 0.7rem;
+            }
+
+            .global-actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                max-width: none;
+            }
         }
     </style>
 </head>
 
 <body>
-    <!-- Floating Particles -->
-    <div class="particle" style="left:5%; animation-delay:0s"></div>
-    <div class="particle" style="left:15%; animation-delay:1s"></div>
-    <div class="particle" style="left:25%; animation-delay:2s"></div>
-    <div class="particle" style="left:35%; animation-delay:3s"></div>
-    <div class="particle" style="left:45%; animation-delay:4s"></div>
-    <div class="particle" style="left:55%; animation-delay:5s"></div>
-    <div class="particle" style="left:65%; animation-delay:0.5s"></div>
-    <div class="particle" style="left:75%; animation-delay:1.5s"></div>
-    <div class="particle" style="left:85%; animation-delay:2.5s"></div>
 
-    <div class="container" id="appContainer">
-
-        <div class="logo-container">
-            <!-- Full SVG -->
-            <svg class="gamma-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1111 192">
-                <defs>
-                    <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%">
-                        <stop offset="0%" style="stop-color:#7b68ee" />
-                        <stop offset="50%" style="stop-color:#9370db" />
-                        <stop offset="100%" style="stop-color:#6a5acd" />
-                    </linearGradient>
-                </defs>
-
-                <path fill="url(#logoGradient)"
-                      d="M47.2,14.4c-14.4,8.2-26,19.6-34.4,33.6C4.3,62.1,0,77.7,0,94.3s4.3,32.2,12.7,46.3
-                         c8.5,14.1,20,25.4,34.4,33.6c14.4,8.2,30.4,12.4,47.7,12.4h69.8v-112.5h-81v39.1h38.2v31.8h-25.6
-                         c-9.1,0-17.6-2.3-25.2-6.9c-7.6-4.6-13.8-10.8-18.3-18.4c-4.5-7.7-6.7-16.2-6.7-25.3s2.3-17.7,6.7-25.3
-                         c4.5-7.7,10.6-13.9,18.3-18.4c7.6-4.6,16.1-6.9,25.2-6.9h68.5V2h-69.8C77.6,2,61.6,6.2,47.2,14.4z">
-                </path>
-
-                <path fill="url(#logoGradient)"
-                      d="M267.6.2c-42.7,0-77.4,34.8-77.4,77.6v108.8h42v-54.6h70.8v54.6h42V77.8C345,35,310.3.2,267.6.2z
-                         M303,93h-70.8v-15.3c0-19.6,15.9-35.5,35.4-35.5s35.4,15.9,35.4,35.5V93z">
-                </path>
-
-                <path fill="url(#logoGradient)"
-                      d="M576.4,0c-32.1,0-58.2,26.2-58.2,58.4v74.2c0,8.7-7,15.7-15.7,15.7s-15.7-7-15.7-15.7V58.5
-                         c0-32.2-26.1-58.4-58.2-58.4S368.5,26.2,368.5,58.4v128.2H411V58.5c0-8.7,7-15.7,15.7-15.7s15.7,7,15.7,15.7v74.1
-                         c0,32.2,26.1,58.4,58.2,58.4s58.2-26.2,58.2-58.4V58.4c0-8.7,7-15.7,15.7-15.7s15.7,7,15.7,15.7v128.3h42.6V58.4
-                         C634.6,26.2,608.5,0,576.4,0z">
-                </path>
-
-                <path fill="url(#logoGradient)"
-                      d="M1033.1.3c-42.7,0-77.4,34.8-77.4,77.6v108.8h42v-54.6h70.8v54.6h42V77.9c0-42.8-34.7-77.6-77.4-77.6z
-                         M1068.5,93.2h-70.8v-15.3c0-19.6,15.9-35.5,35.4-35.5s35.4,15.9,35.4,35.5V93.2z">
-                </path>
-
-                <path fill="url(#logoGradient)"
-                      d="M872,0c-32.1,0-58.2,26.2-58.2,58.4v74.2c0,8.7-7,15.7-15.7,15.7s-15.7-7-15.7-15.7V58.4
-                         c0-32.2-26.1-58.4-58.2-58.4s-58.2,26.2-58.2,58.4v128.3h42.6V58.4c0-8.7,7-15.7,15.7-15.7s15.7,7,15.7,15.7v74.2
-                         c0,32.2,26.1,58.4,58.2,58.4s58.2-26.2,58.2-58.4V58.4c0-8.7,7-15.7,15.7-15.7s15.7,7,15.7,15.7v128.3h42.6V58.4
-                         C930.2,26.2,904.1,0,872,0z">
-                </path>
+    <header>
+        <div class="logo">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                <path d="M2 17L12 22L22 17" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                <path d="M2 12L12 17L22 12" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
             </svg>
-
-            <h1>AI Watermark Remover</h1>
+            <span>Gamma Studio</span>
         </div>
+    </header>
 
-        <form id="uploadForm" action="/remove_watermark" method="post" enctype="multipart/form-data">
-            <div class="file-upload-wrapper" id="dropZone">
-                <input type="file" name="pdf_file" class="file-upload-input" accept=".pdf,.pptx" id="pdfFile" required>
-                <div class="file-upload-button" id="fileButton">
-                    <i class="fas fa-cloud-upload-alt"></i> Choose PDF or PowerPoint File
-                </div>
-                <span class="file-upload-text" id="fileNameText" title="No file chosen.">No file chosen.</span>
-                <div class="file-meta" id="fileMeta"></div>
-                <span class="file-type-hint">Supports PDF and PowerPoint (.pptx) files</span>
-                <div class="helper-text" id="dropHelperText" style="display:none;">Drop your file to start processing.</div>
+    <main>
+        <!-- Stepper -->
+        <div class="stepper">
+            <div class="step active" id="step-1">
+                <div class="step-circle">1</div>
+                <div class="step-label">Add Files</div>
             </div>
-
-            <div class="actions-row">
-                <button type="submit" id="submitBtn"><i class="fas fa-magic"></i> Remove Watermark</button>
-                <button type="button" id="resetBtn" class="btn-secondary" disabled><i class="fas fa-undo"></i> Reset</button>
+            <div class="step" id="step-2">
+                <div class="step-circle">2</div>
+                <div class="step-label">Process</div>
             </div>
-        </form>
-
-        <div id="notification-area">
-            {% if error_message %}
-                <div class="notification error show">
-                    <span class="close-btn" data-notification-close>&times;</span>
-                    <i class="fas fa-times-circle"></i> {{ error_message }}
-                </div>
-            {% endif %}
-            {% if success_message %}
-                <div class="notification success show">
-                    <span class="close-btn" data-notification-close>&times;</span>
-                    <i class="fas fa-check-circle"></i> {{ success_message }}
-                </div>
-            {% endif %}
-            {% if download_filename %}
-                {% if file_type == 'pptx' %}
-                <a href="/download/{{ download_filename }}" class="download-btn">
-                    <i class="fas fa-download"></i> Download Processed PowerPoint
-                </a>
-                {% else %}
-                <a href="/download/{{ download_filename }}" class="download-btn">
-                    <i class="fas fa-download"></i> Download Processed PDF
-                </a>
-                {% endif %}
-                {% if output_filename %}
-                <div class="download-meta">
-                    Output file: {{ output_filename }}<br/>
-                    Saved to your browser's default download folder.
-                </div>
-                {% endif %}
-            {% endif %}
-        </div>
-
-        <!-- Overlay (spinner removed, progress bar only) -->
-        <div class="overlay" id="overlay">
-            <div class="overlay-text" id="overlayText">Preparing...</div>
-            <div class="overlay-subtext" id="overlaySubtext"></div>
-            <div class="progress-wrap">
-                <div class="progress-bar" id="progressBar"></div>
+            <div class="step" id="step-3">
+                <div class="step-circle">3</div>
+                <div class="step-label">Download</div>
             </div>
         </div>
 
-        <div class="footer-text">
-            <div><strong>Privacy:</strong> All processing happens locally. Files never leave your computer.</div>
-            <div>Legal: Removing third-party branding may violate service terms.</div>
-        </div>
+        <div class="view-container">
 
-    </div>
+            <!-- Upload Area (Always visible at top, becomes smaller? No, disappears if processing) -->
+            <div id="upload-view">
+                <div class="dropzone" id="dropZone">
+                    <div class="dropzone-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <h2>Tap to select files</h2>
+                    <p>Supported: PDF, PPTX</p>
+                    <span class="btn-upload">Select Files</span>
+                    <!-- Multiple support added -->
+                    <input type="file" id="fileInput" name="file" accept=".pdf,.pptx" multiple>
+                </div>
+            </div>
+
+            <!-- File List (Queue) -->
+            <div id="queue-view" style="display: none; margin-top: 24px;">
+                <div class="file-list" id="fileListContainer">
+                    <!-- Cards injected here -->
+                </div>
+
+                <div class="global-actions" id="actionButtons">
+                    <button class="btn btn-secondary" id="btnAddMore">Add More</button>
+                    <button class="btn btn-primary" id="btnStart">
+                        <i class="fas fa-magic"></i> Process All
+                    </button>
+                    <button class="btn btn-secondary" id="btnReset" style="display:none;">New Batch</button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer>
+        <div>&copy; 2024 Gamma Studio. Mobile Optimized.</div>
+    </footer>
+
+    <div id="notification-area"></div>
 
     <script>
         (function () {
-            const form = document.getElementById("uploadForm");
-            const fileInput = document.getElementById("pdfFile");
-            const fileNameText = document.getElementById("fileNameText");
-            const dropZone = document.getElementById("dropZone");
-            const overlay = document.getElementById("overlay");
-            const progressBar = document.getElementById("progressBar");
-            const overlayText = document.getElementById("overlayText");
-            const overlaySubtext = document.getElementById("overlaySubtext");
-            const notificationArea = document.getElementById("notification-area");
-            const submitBtn = document.getElementById("submitBtn");
-            const resetBtn = document.getElementById("resetBtn");
-            const fileMeta = document.getElementById("fileMeta");
-            const dropHelperText = document.getElementById("dropHelperText");
+            // Elements
+            const step1 = document.getElementById('step-1');
+            const step2 = document.getElementById('step-2');
+            const step3 = document.getElementById('step-3');
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+            const uploadView = document.getElementById('upload-view');
+            const queueView = document.getElementById('queue-view');
+            const fileListContainer = document.getElementById('fileListContainer');
+            const btnStart = document.getElementById('btnStart');
+            const btnAddMore = document.getElementById('btnAddMore');
+            const btnReset = document.getElementById('btnReset');
+            const notificationArea = document.getElementById('notification-area');
 
-            const processingState = {
-                inFlight: false,
-            };
+            // State
+            let fileQueue = []; // { id, file, status: 'pending'|'processing'|'completed'|'error', meta: {}, result: {} }
+            let isProcessing = false;
+            let processController = null;
 
-            function setStep(label, sublabel) {
-                overlayText.textContent = label;
-                overlaySubtext.textContent = sublabel || "";
+            // --- UI Functions ---
+
+            function updateStepper(step) {
+                [step1, step2, step3].forEach(el => el.classList.remove('active', 'completed'));
+                if (step >= 1) step1.classList.add(step > 1 ? 'completed' : 'active');
+                if (step >= 2) step2.classList.add(step > 2 ? 'completed' : 'active');
+                if (step >= 3) step3.classList.add('active');
             }
 
-            function showOverlay() {
-                overlay.classList.add("show");
-                progressBar.style.width = "0%";
-            }
-            function hideOverlay() {
-                overlay.classList.remove("show");
-                progressBar.style.width = "0%";
+            function formatSize(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + ['B', 'KB', 'MB', 'GB'][i];
             }
 
-            function updateFileName(file) {
-                if (file) {
-                    fileNameText.textContent = file.name;
-                    fileNameText.title = file.name;
-                    const sizeKB = file.size / 1024;
-                    const sizeMB = sizeKB / 1024;
-                    const sizeText = sizeMB >= 1
-                        ? `${sizeMB.toFixed(2)} MB`
-                        : `${Math.max(sizeKB, 1).toFixed(0)} KB`;
-                    const ext = file.name.split(".").pop().toLowerCase();
-                    const typeLabel = ext === "pdf"
-                        ? "PDF document"
-                        : ext === "pptx"
-                            ? "PowerPoint (.pptx) file"
-                            : `.${ext} file`;
-                    fileMeta.textContent = `${typeLabel} • ${sizeText}`;
+            function showToast(type, message) {
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.innerHTML = `<i class="fas fa-${type === 'error' ? 'exclamation-circle' : 'check-circle'}"></i> <span>${message}</span>`;
+                notificationArea.appendChild(toast);
+                setTimeout(() => toast.remove(), 4000);
+            }
+
+            // --- Render Logic ---
+
+            function renderQueue() {
+                if (fileQueue.length === 0) {
+                    uploadView.style.display = 'block';
+                    queueView.style.display = 'none';
+                    updateStepper(1);
+                    return;
+                }
+
+                uploadView.style.display = 'none';
+                queueView.style.display = 'block';
+
+                // If we are processing, switch to step 2
+                if (isProcessing) updateStepper(2);
+                // If all done, step 3? handled in process loop
+
+                fileListContainer.innerHTML = '';
+
+                fileQueue.forEach((item, index) => {
+                    const el = document.createElement('div');
+                    el.className = `file-card ${item.status}`;
+                    el.id = `card-${item.id}`;
+
+                    const ext = item.file.name.split('.').pop().toLowerCase();
+                    const iconClass = ext === 'pdf' ? 'fa-file-pdf' : 'fa-file-powerpoint';
+
+                    let statusHtml = '';
+                    if (item.status === 'pending') statusHtml = `<span class="status-pending"><i class="far fa-clock"></i> Pending</span>`;
+                    else if (item.status === 'processing') statusHtml = `<span class="status-processing"><i class="fas fa-spinner fa-spin"></i> Processing...</span>`;
+                    else if (item.status === 'completed') statusHtml = `<span class="status-success"><i class="fas fa-check"></i> Done</span>`;
+                    else if (item.status === 'error') statusHtml = `<span class="status-error"><i class="fas fa-times"></i> Failed</span>`;
+
+                    let actionHtml = '';
+                    if (item.status === 'completed' && item.result.download_url) {
+                        actionHtml = `<a href="${item.result.download_url}" class="fc-action" download><i class="fas fa-download"></i></a>`;
+                    } else if (item.status === 'pending' && !isProcessing) {
+                        actionHtml = `<button class="fc-action" onclick="removeFile('${item.id}')"><i class="fas fa-trash"></i></button>`;
+                    }
+
+                    let pgBarDisplay = item.status === 'processing' ? 'block' : 'none';
+                    let pgWidth = item.progress ? item.progress : 0;
+
+                    el.innerHTML = `
+                        <div class="fc-header">
+                            <div class="fc-icon"><i class="fas ${iconClass}"></i></div>
+                            <div class="fc-info">
+                                <div class="fc-name" title="${item.file.name}">${item.file.name}</div>
+                                <div class="fc-meta">
+                                    ${formatSize(item.file.size)} 
+                                    ${item.meta.page_count ? `• ${item.meta.page_count} ${ext === 'pdf' ? 'pgs' : 'slides'}` : ''}
+                                </div>
+                            </div>
+                            <div class="fc-status" id="status-${item.id}">${statusHtml}</div>
+                            ${actionHtml}
+                        </div>
+                        <div class="fc-progress" style="display: ${pgBarDisplay}">
+                            <div class="fc-progress-bar" style="width: ${pgWidth}%" id="bar-${item.id}"></div>
+                        </div>
+                    `;
+
+                    fileListContainer.appendChild(el);
+                });
+
+                // Button states
+                if (isProcessing) {
+                    btnAddMore.style.display = 'none';
+                    btnStart.disabled = true;
+                    btnStart.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+                    btnReset.style.display = 'none';
                 } else {
-                    fileNameText.textContent = "No file chosen.";
-                    fileNameText.title = "No file chosen.";
-                    fileMeta.textContent = "";
+                    // Check if all done
+                    const allDone = fileQueue.every(f => f.status === 'completed' || f.status === 'error');
+                    if (allDone && fileQueue.length > 0) {
+                        updateStepper(3);
+                        btnAddMore.style.display = 'none';
+                        btnStart.style.display = 'none';
+                        btnReset.style.display = 'inline-flex';
+                    } else {
+                        btnAddMore.style.display = 'inline-block';
+                        btnStart.style.display = 'inline-flex';
+                        btnStart.disabled = false;
+                        btnStart.innerHTML = '<i class="fas fa-magic"></i> Process All';
+                        btnReset.style.display = 'none';
+                    }
                 }
-                submitBtn.disabled = !file;
-                resetBtn.disabled = !file;
             }
 
-            fileInput.addEventListener("change", function () {
-                updateFileName(this.files[0]);
-            });
+            // --- Handlers ---
 
-            ["dragenter", "dragover"].forEach(ev => {
-                dropZone.addEventListener(ev, (e) => {
-                    e.preventDefault();
-                    dropZone.classList.add("drag-over");
-                    dropHelperText.style.display = "block";
-                });
-            });
+            window.removeFile = function (id) {
+                if (isProcessing) return;
+                fileQueue = fileQueue.filter(f => f.id !== id);
+                renderQueue();
+            }
 
-            ["dragleave", "drop"].forEach(ev => {
-                dropZone.addEventListener(ev, (e) => {
-                    e.preventDefault();
-                    dropZone.classList.remove("drag-over");
-                    dropHelperText.style.display = "none";
-
-                    if (ev === "drop" && e.dataTransfer.files.length) {
-                        fileInput.files = e.dataTransfer.files;
-                        updateFileName(e.dataTransfer.files[0]);
+            async function addFiles(files) {
+                for (let file of files) {
+                    const ext = file.name.split('.').pop().toLowerCase();
+                    if (!['pdf', 'pptx'].includes(ext)) {
+                        showToast('error', `Skipped ${file.name}: Invalid type`);
+                        continue;
                     }
-                });
-            });
 
-            form.addEventListener("submit", function (e) {
-                e.preventDefault();
+                    const id = Math.random().toString(36).substr(2, 9);
+                    const item = {
+                        id,
+                        file,
+                        status: 'pending',
+                        meta: {},
+                        result: null,
+                        progress: 0
+                    };
 
-                if (processingState.inFlight) {
-                    return;
+                    fileQueue.push(item);
+
+                    // Fetch Info in background
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fetch('/file_info', { method: 'POST', body: fd })
+                        .then(r => r.json())
+                        .then(d => {
+                            if (!d.error) {
+                                item.meta = d;
+                                renderQueue(); // re-render to show page count
+                            }
+                        })
+                        .catch(e => console.error(e));
+                }
+                renderQueue();
+            }
+
+            async function processQueue() {
+                if (isProcessing) return;
+                isProcessing = true;
+                processController = new AbortController();
+
+                renderQueue(); // Update UI to "Processing" state
+
+                // Sequential processing
+                for (let item of fileQueue) {
+                    if (item.status !== 'pending') continue;
+
+                    item.status = 'processing';
+                    renderQueue();
+
+                    // Scroll to card
+                    const card = document.getElementById(`card-${item.id}`);
+                    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                    try {
+                        await processSingleFile(item, processController.signal);
+                        item.status = 'completed';
+                    } catch (e) {
+                        console.error(e);
+                        item.status = 'error';
+                        showToast('error', `Failed: ${item.file.name}`);
+                    }
+                    renderQueue();
                 }
 
-                if (!fileInput.files.length) {
-                    notificationArea.innerHTML =
-                        '<div class="notification error show"><span class="close-btn" data-notification-close>&times;</span><i class="fas fa-times-circle"></i> Select a PDF or PowerPoint file first.</div>';
-                    return;
-                }
+                isProcessing = false;
+                renderQueue(); // Final update (Done state)
+            }
 
-                processingState.inFlight = true;
-                submitBtn.disabled = true;
-                resetBtn.disabled = true;
-                fileInput.disabled = true;
-                showOverlay();
-                setStep("Preparing...", "Reading file and starting upload.");
-
-                const xhr = new XMLHttpRequest();
-                xhr.open("POST", form.action);
-
-                xhr.upload.onprogress = function (e) {
-                    if (e.lengthComputable) {
-                        const percent = Math.round((e.loaded / e.total) * 100);
-                        progressBar.style.width = percent + "%";
-                        setStep(`Uploading... ${percent}%`, "Sending file to local processor.");
-                    }
-                };
-
-                xhr.onload = function () {
-                    setStep("Processing...", "Detecting and removing watermarks...");
-                    progressBar.style.width = "100%";
-
-                    setTimeout(() => {
-                        const doc = new DOMParser().parseFromString(xhr.responseText, "text/html");
-                        const newArea = doc.querySelector("#notification-area");
-                        if (newArea) {
-                            notificationArea.innerHTML = newArea.innerHTML;
-                        }
-                        hideOverlay();
-                        processingState.inFlight = false;
-                        submitBtn.disabled = false;
-                        resetBtn.disabled = !fileInput.files.length;
-                        fileInput.disabled = false;
-
-                        notificationArea.querySelectorAll("[data-notification-close]").forEach(btn => {
-                            btn.addEventListener("click", () => {
-                                const parent = btn.closest(".notification");
-                                if (parent) {
-                                    parent.classList.remove("show");
-                                    setTimeout(() => parent.remove(), 200);
-                                }
-                            });
-                        });
-                    }, 500);
-                };
-
-                xhr.onerror = function () {
-                    hideOverlay();
-                    processingState.inFlight = false;
-                    submitBtn.disabled = false;
-                    resetBtn.disabled = !fileInput.files.length;
-                    fileInput.disabled = false;
-                    notificationArea.innerHTML =
-                        '<div class="notification error show"><span class="close-btn" data-notification-close>&times;</span><i class="fas fa-times-circle"></i> Upload failed.</div>';
-                };
-
+            async function processSingleFile(item, signal) {
                 const fd = new FormData();
-                fd.append("pdf_file", fileInput.files[0]);
-                xhr.send(fd);
-            });
+                fd.append('file', item.file);
 
-            function resetState() {
-                fileInput.value = "";
-                updateFileName(null);
-                notificationArea.innerHTML = "";
-                hideOverlay();
-                processingState.inFlight = false;
-                fileInput.disabled = false;
-                submitBtn.disabled = true;
-                resetBtn.disabled = true;
-            }
+                const response = await fetch('/remove_watermark_stream', {
+                    method: 'POST', body: fd, signal
+                });
 
-            resetBtn.addEventListener("click", resetState);
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
 
-            document.addEventListener("keydown", (e) => {
-                if (e.key === "Escape") {
-                    resetState();
-                } else if (e.key === "Enter" && !processingState.inFlight) {
-                    if (document.activeElement && document.activeElement.tagName === "BUTTON") {
-                        return;
-                    }
-                    if (fileInput.files.length) {
-                        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n\n');
+                    buffer = lines.pop();
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = JSON.parse(line.slice(6));
+                            if (data.error) throw new Error(data.error);
+
+                            if (data.step) {
+                                // Update progress in object
+                                item.progress = Math.round((data.current / data.total) * 100);
+                                // Live update DOM to avoid full re-render flickering
+                                const bar = document.getElementById(`bar-${item.id}`);
+                                const statusDiv = document.getElementById(`status-${item.id}`);
+                                if (bar) bar.style.width = `${item.progress}%`;
+                                if (statusDiv) statusDiv.innerHTML = `<span class="status-processing"><i class="fas fa-spinner fa-spin"></i> ${data.step} (${data.current}/${data.total})</span>`;
+                            }
+                            else if (data.result) {
+                                item.result = data; // Save download URL
+                            }
+                        }
                     }
                 }
+            }
+
+            // --- Events ---
+
+            dropZone.addEventListener('click', () => fileInput.click());
+            btnAddMore.addEventListener('click', () => fileInput.click());
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length) addFiles(Array.from(e.target.files));
+                fileInput.value = ''; // reset to allow same file again
             });
 
-            submitBtn.disabled = !fileInput.files.length;
-            resetBtn.disabled = !fileInput.files.length;
-
-            notificationArea.querySelectorAll("[data-notification-close]").forEach(btn => {
-                btn.addEventListener("click", () => {
-                    const parent = btn.closest(".notification");
-                    if (parent) {
-                        parent.classList.remove("show");
-                        setTimeout(() => parent.remove(), 200);
-                    }
-                });
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
             });
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+                if (e.dataTransfer.files.length) addFiles(Array.from(e.dataTransfer.files));
+            });
+
+            btnStart.addEventListener('click', processQueue);
+
+            btnReset.addEventListener('click', () => {
+                fileQueue = [];
+                renderQueue();
+            });
+
         })();
     </script>
 </body>
+
 </html>

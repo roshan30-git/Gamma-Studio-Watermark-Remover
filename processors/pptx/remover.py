@@ -32,7 +32,7 @@ class PPTXWatermarkRemover:
         self.target_domain = target_domain.lower()
         self.corner_threshold = corner_threshold
 
-    def remove_watermarks(self, input_path, output_path):
+    def remove_watermarks(self, input_path, output_path, progress_callback=None):
         """
         Remove watermarks from a PPTX file and save to a new file.
 
@@ -69,9 +69,18 @@ class PPTXWatermarkRemover:
             layouts_cleaned = 0
             masters_cleaned = 0
 
+            # Calculate total steps for progress
+            total_steps = len(prs.slide_masters) + sum(
+                len(m.slide_layouts) for m in prs.slide_masters
+            )
+            current_step = 0
+
             # Iterate through all slide masters
             for master_idx, master in enumerate(prs.slide_masters):
                 logger.info(f"\nSlide Master {master_idx + 1}:")
+                current_step += 1
+                if progress_callback:
+                    progress_callback("Removing", current_step, total_steps)
 
                 # Remove watermarks from the slide master itself
                 master_removed = self._remove_watermarks_from_shapes(
@@ -90,6 +99,9 @@ class PPTXWatermarkRemover:
                         layout.name if layout.name else f"Layout{layout_idx + 1}"
                     )
                     logger.info(f"  Processing Layout {layout_idx + 1}: {layout_name}")
+                    current_step += 1
+                    if progress_callback:
+                        progress_callback("Removing", current_step, total_steps)
 
                     layout_removed = self._remove_watermarks_from_shapes(
                         shapes=layout.shapes,

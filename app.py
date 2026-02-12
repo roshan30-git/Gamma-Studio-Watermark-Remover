@@ -1,8 +1,12 @@
 import os
 import tempfile
 import logging
+import json
+import asyncio
+import fitz
+from pptx import Presentation
 from fastapi import FastAPI, File, UploadFile, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from werkzeug.utils import secure_filename
@@ -36,6 +40,177 @@ pptx_processor = PPTXProcessor()
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
+
+
+@app.post("/file_info")
+async def get_file_info(file: UploadFile = File(...)):
+    """Extract metadata (page count) from file before processing."""
+    if not file.filename:
+        return {"error": "No file selected"}
+
+    original_extension = get_file_extension(file.filename)
+    if not original_extension:
+        return {"error": "Invalid file extension"}
+
+    # Save to temp file to read headers
+    with tempfile.NamedTemporaryFile(delete=False, suffix=f".{original_extension}") as tmp:
+        content = await file.read()
+        tmp.write(content)
+        tmp.flush()
+        tmp_path = tmp.name
+
+    try:
+        page_count = 0
+        file_type = "unknown"
+
+        if original_extension == "pdf":
+            file_type = "pdf"
+            with fitz.open(tmp_path) as doc:
+                page_count = len(doc)
+        elif original_extension == "pptx":
+            file_type = "pptx"
+            prs = Presentation(tmp_path)
+            # Count slides
+            page_count = len(prs.slides)
+            # Should we count masters? For UX "slides" is more relevant for total length,
+            # but processor works on masters+layouts.
+            # Let's just return slide count for display.
+            # Processor reports progress on (masters + layouts), so the progress bar
+            # might jump or we need to align.
+            # Actually, processor usage:
+            # PDF: iterations = pages.
+            # PPTX: iterations = masters + layouts. This is > slides.
+            # For the UI, we just need "Loading info..." -> "14 pages".
+            # The progress bar will just show % based on SSE total.
+            
+        return {
+            "filename": file.filename,
+            "file_type": file_type,
+            "page_count": page_count,
+            "file_size": len(content)
+        }
+    except Exception as e:
+        logger.error(f"Error getting file info: {e}")
+        return {"error": str(e)}
+    finally:
+        try:
+            os.unlink(tmp_path)
+        except:
+            pass
+
+
+@app.post("/remove_watermark_stream")
+async def remove_watermark_stream(request: Request, file: UploadFile = File(...)):
+    """
+    Stream progress of watermark removal using Server-Sent Events (SSE).
+    """
+    if not file.filename:
+        return {"error": "No file selected"}
+
+    filename = secure_filename(file.filename)
+    original_extension = get_file_extension(file.filename)
+    if not original_extension: # Fallback to original if secure filename fails
+         filename = f"file.{get_file_extension(file.filename)}" # simplified retry
+    
+    # Restore extension logic from remove_watermark if needed, but keeping it simple first
+    # Copying the specific UUID logic from remove_watermark for robustness:
+    if not get_file_extension(filename) and original_extension:
+        import uuid
+        filename = f"{uuid.uuid4().hex[:8]}.{original_extension}"
+    
+    file_extension = get_file_extension(filename)
+
+    # Save temp file
+    fd, upload_path = tempfile.mkstemp(suffix=f".{file_extension}")
+    os.close(fd)
+    
+    try:
+        with open(upload_path, "wb") as f:
+            content = await file.read()
+            f.write(content)
+    except Exception as e:
+        os.unlink(upload_path)
+        return {"error": f"Failed to save file: {e}"}
+
+    if filename.startswith("processed_"):
+        output_filename = filename
+    else:
+        output_filename = f"processed_{filename}"
+    output_path = os.path.join(OUTPUT_FOLDER, output_filename)
+
+    # select processor
+    processor = None
+    if file_extension == "pdf":
+        processor = pdf_processor
+    elif file_extension == "pptx":
+        processor = pptx_processor
+    
+    if not processor:
+        os.unlink(upload_path)
+        return {"error": "Unsupported file type"}
+
+    async def event_generator():
+        queue = asyncio.Queue()
+        loop = asyncio.get_running_loop()
+
+        def progress_callback(step, current, total):
+            message = json.dumps({
+                "step": step,
+                "current": current,
+                "total": total
+            })
+            loop.call_soon_threadsafe(queue.put_nowait, message)
+
+        # Run processing in thread
+        future = loop.run_in_executor(
+            None, 
+            processor.process, 
+            upload_path, 
+            output_path, 
+            filename, 
+            progress_callback
+        )
+
+        while not future.done():
+            try:
+                data = await asyncio.wait_for(queue.get(), timeout=0.1)
+                yield f"data: {data}\n\n"
+            except asyncio.TimeoutError:
+                continue
+        
+        # Flush queue
+        while not queue.empty():
+            data = queue.get_nowait()
+            yield f"data: {data}\n\n"
+
+        # Check result
+        try:
+            result = await future
+            if result.get("success", False):
+                # Verify file actually exists and has content
+                if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
+                     yield f"data: {json.dumps({'result': result, 'download_url': f'/download/{output_filename}'})}\n\n"
+                else:
+                     error_msg = "Processing completed but output file is missing or empty."
+                     logger.error(f"Integrity check failed for {output_filename}")
+                     yield f"data: {json.dumps({'error': error_msg, 'code': 'FILE_INTEGRITY_ERROR'})}\n\n"
+            else:
+                # Processing failed despite no exception raised
+                error_msg = result.get("error", "Unknown processing error")
+                error_code = result.get("code", "UNKNOWN")
+                logger.error(f"Processing failed for {filename}: {error_msg} (Code: {error_code})")
+                yield f"data: {json.dumps({'error': error_msg, 'code': error_code})}\n\n"
+        except Exception as e:
+            logger.error(f"Streaming process error: {e}")
+            yield f"data: {json.dumps({'error': str(e)})}\n\n"
+
+        # Cleanup upload path
+        try:
+            os.unlink(upload_path)
+        except:
+            pass
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 
 @app.post("/remove_watermark")

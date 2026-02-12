@@ -76,7 +76,13 @@ class PDFProcessor:
         self.detector = WatermarkDetector()
         self.remover = WatermarkRemover()
 
-    def process(self, upload_path: str, output_path: str, filename: str) -> Dict[str, Any]:
+    def process(
+        self,
+        upload_path: str,
+        output_path: str,
+        filename: str,
+        progress_callback=None,
+    ) -> Dict[str, Any]:
         """
         Process PDF file for watermark detection and removal.
 
@@ -84,7 +90,9 @@ class PDFProcessor:
         """
         logger.info(f"Processing PDF file: {filename}")
 
-        elements_to_remove, error = self.detector.identify_watermarks(upload_path)
+        elements_to_remove, error = self.detector.identify_watermarks(
+            upload_path, progress_callback=progress_callback
+        )
 
         if error:
             logger.error(f"PDF detection error for {filename}: {error}")
@@ -97,9 +105,9 @@ class PDFProcessor:
         if elements_to_remove:
             logger.info("Removing watermarks from PDF...")
             try:
-                images_removed, links_removed = (
-                    self.remover.clean_pdf_from_target_domain(upload_path, output_path)
-                )
+                    self.remover.clean_pdf_from_target_domain(
+                        upload_path, output_path, progress_callback=progress_callback
+                    )
             except Exception as exc:  # noqa: BLE001 - we normalize into error codes
                 msg = str(exc)
                 logger.exception(f"Error removing watermarks from PDF {filename}: {msg}")
@@ -140,7 +148,13 @@ class PPTXProcessor:
         self.detector = PPTXWatermarkDetector()
         self.remover = PPTXWatermarkRemover()
 
-    def process(self, upload_path: str, output_path: str, filename: str) -> Dict[str, Any]:
+    def process(
+        self,
+        upload_path: str,
+        output_path: str,
+        filename: str,
+        progress_callback=None,
+    ) -> Dict[str, Any]:
         """
         Process PPTX file for watermark detection and removal.
 
@@ -149,7 +163,9 @@ class PPTXProcessor:
         logger.info(f"Processing PPTX file: {filename}")
 
         try:
-            watermark_results = self.detector.detect_watermarks(upload_path)
+            watermark_results = self.detector.detect_watermarks(
+                upload_path, progress_callback=progress_callback
+            )
         except Exception as exc:  # noqa: BLE001 - we normalize into error codes
             msg = str(exc)
             logger.exception(f"PPTX detection error for {filename}: {msg}")
@@ -165,7 +181,9 @@ class PPTXProcessor:
 
         if watermark_count > 0:
             logger.info("Removing watermarks from PPTX...")
-            result = self.remover.remove_watermarks(upload_path, output_path)
+            result = self.remover.remove_watermarks(
+                upload_path, output_path, progress_callback=progress_callback
+            )
 
             if not result["success"]:
                 error_msg = result.get("error") or "Unknown PPTX processing error"
