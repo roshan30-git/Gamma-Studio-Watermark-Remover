@@ -9,6 +9,7 @@ from werkzeug.utils import secure_filename
 
 from utils.file_helpers import allowed_file, get_file_extension
 from utils.processors import PDFProcessor, PPTXProcessor
+from utils import error_codes
 
 # Configure logging
 logging.basicConfig(
@@ -138,13 +139,35 @@ async def _process_pdf(request: Request, upload_path: str, filename: str):
     result = pdf_processor.process(upload_path, output_path, filename)
 
     if not result["success"]:
-        raise Exception(result["error"])
+        error_code = result.get("code", error_codes.UNKNOWN_ERROR)
+        logger.warning(
+            f"PDF processing failed for {filename} with code {error_code}: {result.get('error')}"
+        )
+        # Map internal codes to friendly, non-technical messages
+        if error_code == error_codes.PDF_ENCRYPTED:
+            message = "This PDF is encrypted/password-protected and cannot be processed. Please provide an unprotected copy."
+        elif error_code == error_codes.PDF_CORRUPTED:
+            message = "The PDF appears to be corrupted or invalid and could not be processed."
+        elif error_code == error_codes.WRITE_ERROR:
+            message = "The processed file could not be saved. Please check available disk space and permissions, then try again."
+        else:
+            message = "Something went wrong while processing your PDF. Please try again or try a different file."
 
-    template_data = {"request": request, "success_message": result["message"]}
+        return templates.TemplateResponse(
+            "index.html",
+            {"request": request, "error_message": message},
+            status_code=400,
+        )
+
+    template_data = {
+        "request": request,
+        "success_message": result["message"],
+    }
 
     if result["has_watermark"]:
         template_data["download_filename"] = output_filename
         template_data["file_type"] = "pdf"
+        template_data["output_filename"] = output_filename
 
     return templates.TemplateResponse("index.html", template_data)
 
@@ -157,13 +180,33 @@ async def _process_pptx(request: Request, upload_path: str, filename: str):
     result = pptx_processor.process(upload_path, output_path, filename)
 
     if not result["success"]:
-        raise Exception(result["error"])
+        error_code = result.get("code", error_codes.UNKNOWN_ERROR)
+        logger.warning(
+            f"PPTX processing failed for {filename} with code {error_code}: {result.get('error')}"
+        )
 
-    template_data = {"request": request, "success_message": result["message"]}
+        if error_code == error_codes.PPTX_CORRUPTED:
+            message = "The PowerPoint file appears to be corrupted or invalid and could not be processed."
+        elif error_code == error_codes.WRITE_ERROR:
+            message = "The processed PowerPoint file could not be saved. Please check available disk space and permissions, then try again."
+        else:
+            message = "Something went wrong while processing your PowerPoint file. Please try again or try a different file."
+
+        return templates.TemplateResponse(
+            "index.html",
+            {"request": request, "error_message": message},
+            status_code=400,
+        )
+
+    template_data = {
+        "request": request,
+        "success_message": result["message"],
+    }
 
     if result["has_watermark"]:
         template_data["download_filename"] = output_filename
         template_data["file_type"] = "pptx"
+        template_data["output_filename"] = output_filename
 
     return templates.TemplateResponse("index.html", template_data)
 
@@ -199,18 +242,26 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
             {"request": request, "error_message": "Page not found."},
             status_code=404,
         )
+    logger.exception(f"HTTP error while handling request: {exc.detail}")
     return templates.TemplateResponse(
         "index.html",
-        {"request": request, "error_message": f"Server error: {exc.detail}"},
+        {
+            "request": request,
+            "error_message": "Something went wrong while handling your request. Please try again.",
+        },
         status_code=exc.status_code,
     )
 
 
 @app.exception_handler(Exception)
 async def general_exception_handler(request: Request, exc: Exception):
+    logger.exception(f"Unhandled error while processing request: {str(exc)}")
     return templates.TemplateResponse(
         "index.html",
-        {"request": request, "error_message": f"Internal server error: {str(exc)}"},
+        {
+            "request": request,
+            "error_message": "An unexpected error occurred while processing your file. Please try again.",
+        },
         status_code=500,
     )
 

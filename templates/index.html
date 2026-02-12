@@ -25,7 +25,7 @@
         .container {
             background: rgba(40, 40, 40, 0.95);
             backdrop-filter: blur(10px);
-            padding: 50px;
+            padding: 32px 40px;
             border-radius: 20px;
             box-shadow: 0 25px 50px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
             text-align: center;
@@ -107,12 +107,19 @@
 
         .file-upload-text {
             display: block;
-            margin-top: 15px;
+            margin-top: 12px;
             font-size: 0.9em;
             color: #bbb;
-            font-style: italic;
+            font-style: normal;
+            word-break: break-all;
         }
-        
+
+        .file-meta {
+            margin-top: 6px;
+            font-size: 0.8em;
+            color: #999;
+        }
+
         .file-type-hint {
             display: block;
             margin-top: 8px;
@@ -141,8 +148,8 @@
         }
 
         .notification {
-            margin-top: 30px;
-            padding: 20px;
+            margin-top: 20px;
+            padding: 14px 16px;
             border-radius: 15px;
             color: #fff;
             display: block;
@@ -160,9 +167,21 @@
         .notification.success {
             background: rgba(67, 160, 71, 0.9);
         }
+        .notification.info {
+            background: rgba(33, 150, 243, 0.9);
+        }
+        .notification .close-btn {
+            float: right;
+            cursor: pointer;
+            margin-left: 12px;
+            opacity: 0.8;
+        }
+        .notification .close-btn:hover {
+            opacity: 1;
+        }
 
         .download-btn {
-            margin-top: 20px;
+            margin-top: 16px;
             display: inline-block;
             padding: 15px 35px;
             border-radius: 15px;
@@ -175,6 +194,12 @@
         .download-btn:hover {
             background: linear-gradient(135deg, #6a5acd, #5d4fb3);
             transform: translateY(-2px);
+        }
+
+        .download-meta {
+            margin-top: 8px;
+            font-size: 0.8em;
+            color: #aaa;
         }
 
         /* Floating particles (unchanged) */
@@ -212,6 +237,63 @@
         .overlay-text {
             color: #fff;
             font-weight: 600;
+        }
+
+        .overlay-subtext {
+            color: #ddd;
+            font-size: 0.85em;
+        }
+
+        .drag-over {
+            border: 2px dashed rgba(123, 104, 238, 0.7);
+            border-radius: 16px;
+        }
+
+        .helper-text {
+            margin-top: 8px;
+            font-size: 0.8em;
+            color: #aaa;
+        }
+
+        .footer-text {
+            margin-top: 24px;
+            font-size: 0.75em;
+            color: #888;
+            line-height: 1.4;
+        }
+
+        .footer-text strong {
+            font-weight: 600;
+        }
+
+        .actions-row {
+            margin-top: 20px;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-secondary {
+            padding: 10px 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: transparent;
+            color: #ddd;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease, transform 0.1s ease;
+        }
+
+        .btn-secondary:hover:enabled {
+            background: rgba(123, 104, 238, 0.12);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
 
         .progress-wrap {
@@ -296,19 +378,30 @@
                 <div class="file-upload-button" id="fileButton">
                     <i class="fas fa-cloud-upload-alt"></i> Choose PDF or PowerPoint File
                 </div>
-                <span class="file-upload-text" id="fileNameText">No file chosen.</span>
+                <span class="file-upload-text" id="fileNameText" title="No file chosen.">No file chosen.</span>
+                <div class="file-meta" id="fileMeta"></div>
                 <span class="file-type-hint">Supports PDF and PowerPoint (.pptx) files</span>
+                <div class="helper-text" id="dropHelperText" style="display:none;">Drop your file to start processing.</div>
             </div>
 
-            <button type="submit" id="submitBtn"><i class="fas fa-magic"></i> Remove Watermark</button>
+            <div class="actions-row">
+                <button type="submit" id="submitBtn"><i class="fas fa-magic"></i> Remove Watermark</button>
+                <button type="button" id="resetBtn" class="btn-secondary" disabled><i class="fas fa-undo"></i> Reset</button>
+            </div>
         </form>
 
         <div id="notification-area">
             {% if error_message %}
-                <div class="notification error show"><i class="fas fa-times-circle"></i> {{ error_message }}</div>
+                <div class="notification error show">
+                    <span class="close-btn" data-notification-close>&times;</span>
+                    <i class="fas fa-times-circle"></i> {{ error_message }}
+                </div>
             {% endif %}
             {% if success_message %}
-                <div class="notification success show"><i class="fas fa-check-circle"></i> {{ success_message }}</div>
+                <div class="notification success show">
+                    <span class="close-btn" data-notification-close>&times;</span>
+                    <i class="fas fa-check-circle"></i> {{ success_message }}
+                </div>
             {% endif %}
             {% if download_filename %}
                 {% if file_type == 'pptx' %}
@@ -320,15 +413,27 @@
                     <i class="fas fa-download"></i> Download Processed PDF
                 </a>
                 {% endif %}
+                {% if output_filename %}
+                <div class="download-meta">
+                    Output file: {{ output_filename }}<br/>
+                    Saved to your browser's default download folder.
+                </div>
+                {% endif %}
             {% endif %}
         </div>
 
         <!-- Overlay (spinner removed, progress bar only) -->
         <div class="overlay" id="overlay">
-            <div class="overlay-text" id="overlayText">Uploading & processing...</div>
+            <div class="overlay-text" id="overlayText">Preparing...</div>
+            <div class="overlay-subtext" id="overlaySubtext"></div>
             <div class="progress-wrap">
                 <div class="progress-bar" id="progressBar"></div>
             </div>
+        </div>
+
+        <div class="footer-text">
+            <div><strong>Privacy:</strong> All processing happens locally. Files never leave your computer.</div>
+            <div>Legal: Removing third-party branding may violate service terms.</div>
         </div>
 
     </div>
@@ -342,8 +447,21 @@
             const overlay = document.getElementById("overlay");
             const progressBar = document.getElementById("progressBar");
             const overlayText = document.getElementById("overlayText");
+            const overlaySubtext = document.getElementById("overlaySubtext");
             const notificationArea = document.getElementById("notification-area");
             const submitBtn = document.getElementById("submitBtn");
+            const resetBtn = document.getElementById("resetBtn");
+            const fileMeta = document.getElementById("fileMeta");
+            const dropHelperText = document.getElementById("dropHelperText");
+
+            const processingState = {
+                inFlight: false,
+            };
+
+            function setStep(label, sublabel) {
+                overlayText.textContent = label;
+                overlaySubtext.textContent = sublabel || "";
+            }
 
             function showOverlay() {
                 overlay.classList.add("show");
@@ -355,7 +473,28 @@
             }
 
             function updateFileName(file) {
-                fileNameText.textContent = file ? file.name : "No file chosen.";
+                if (file) {
+                    fileNameText.textContent = file.name;
+                    fileNameText.title = file.name;
+                    const sizeKB = file.size / 1024;
+                    const sizeMB = sizeKB / 1024;
+                    const sizeText = sizeMB >= 1
+                        ? `${sizeMB.toFixed(2)} MB`
+                        : `${Math.max(sizeKB, 1).toFixed(0)} KB`;
+                    const ext = file.name.split(".").pop().toLowerCase();
+                    const typeLabel = ext === "pdf"
+                        ? "PDF document"
+                        : ext === "pptx"
+                            ? "PowerPoint (.pptx) file"
+                            : `.${ext} file`;
+                    fileMeta.textContent = `${typeLabel} • ${sizeText}`;
+                } else {
+                    fileNameText.textContent = "No file chosen.";
+                    fileNameText.title = "No file chosen.";
+                    fileMeta.textContent = "";
+                }
+                submitBtn.disabled = !file;
+                resetBtn.disabled = !file;
             }
 
             fileInput.addEventListener("change", function () {
@@ -366,6 +505,7 @@
                 dropZone.addEventListener(ev, (e) => {
                     e.preventDefault();
                     dropZone.classList.add("drag-over");
+                    dropHelperText.style.display = "block";
                 });
             });
 
@@ -373,6 +513,7 @@
                 dropZone.addEventListener(ev, (e) => {
                     e.preventDefault();
                     dropZone.classList.remove("drag-over");
+                    dropHelperText.style.display = "none";
 
                     if (ev === "drop" && e.dataTransfer.files.length) {
                         fileInput.files = e.dataTransfer.files;
@@ -384,15 +525,22 @@
             form.addEventListener("submit", function (e) {
                 e.preventDefault();
 
-                if (!fileInput.files.length) {
-                    notificationArea.innerHTML =
-                        '<div class="notification error show"><i class="fas fa-times-circle"></i> Select a PDF or PowerPoint file first.</div>';
+                if (processingState.inFlight) {
                     return;
                 }
 
+                if (!fileInput.files.length) {
+                    notificationArea.innerHTML =
+                        '<div class="notification error show"><span class="close-btn" data-notification-close>&times;</span><i class="fas fa-times-circle"></i> Select a PDF or PowerPoint file first.</div>';
+                    return;
+                }
+
+                processingState.inFlight = true;
                 submitBtn.disabled = true;
+                resetBtn.disabled = true;
+                fileInput.disabled = true;
                 showOverlay();
-                overlayText.textContent = "Uploading...";
+                setStep("Preparing...", "Reading file and starting upload.");
 
                 const xhr = new XMLHttpRequest();
                 xhr.open("POST", form.action);
@@ -401,32 +549,90 @@
                     if (e.lengthComputable) {
                         const percent = Math.round((e.loaded / e.total) * 100);
                         progressBar.style.width = percent + "%";
-                        overlayText.textContent = `Uploading... ${percent}%`;
+                        setStep(`Uploading... ${percent}%`, "Sending file to local processor.");
                     }
                 };
 
                 xhr.onload = function () {
-                    overlayText.textContent = "Processing...";
+                    setStep("Processing...", "Detecting and removing watermarks...");
                     progressBar.style.width = "100%";
 
                     setTimeout(() => {
                         const doc = new DOMParser().parseFromString(xhr.responseText, "text/html");
-                        notificationArea.innerHTML = doc.querySelector("#notification-area").innerHTML;
+                        const newArea = doc.querySelector("#notification-area");
+                        if (newArea) {
+                            notificationArea.innerHTML = newArea.innerHTML;
+                        }
                         hideOverlay();
+                        processingState.inFlight = false;
                         submitBtn.disabled = false;
+                        resetBtn.disabled = !fileInput.files.length;
+                        fileInput.disabled = false;
+
+                        notificationArea.querySelectorAll("[data-notification-close]").forEach(btn => {
+                            btn.addEventListener("click", () => {
+                                const parent = btn.closest(".notification");
+                                if (parent) {
+                                    parent.classList.remove("show");
+                                    setTimeout(() => parent.remove(), 200);
+                                }
+                            });
+                        });
                     }, 500);
                 };
 
                 xhr.onerror = function () {
                     hideOverlay();
+                    processingState.inFlight = false;
                     submitBtn.disabled = false;
+                    resetBtn.disabled = !fileInput.files.length;
+                    fileInput.disabled = false;
                     notificationArea.innerHTML =
-                        '<div class="notification error show"><i class="fas fa-times-circle"></i> Upload failed.</div>';
+                        '<div class="notification error show"><span class="close-btn" data-notification-close>&times;</span><i class="fas fa-times-circle"></i> Upload failed.</div>';
                 };
 
                 const fd = new FormData();
                 fd.append("pdf_file", fileInput.files[0]);
                 xhr.send(fd);
+            });
+
+            function resetState() {
+                fileInput.value = "";
+                updateFileName(null);
+                notificationArea.innerHTML = "";
+                hideOverlay();
+                processingState.inFlight = false;
+                fileInput.disabled = false;
+                submitBtn.disabled = true;
+                resetBtn.disabled = true;
+            }
+
+            resetBtn.addEventListener("click", resetState);
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    resetState();
+                } else if (e.key === "Enter" && !processingState.inFlight) {
+                    if (document.activeElement && document.activeElement.tagName === "BUTTON") {
+                        return;
+                    }
+                    if (fileInput.files.length) {
+                        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+                    }
+                }
+            });
+
+            submitBtn.disabled = !fileInput.files.length;
+            resetBtn.disabled = !fileInput.files.length;
+
+            notificationArea.querySelectorAll("[data-notification-close]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const parent = btn.closest(".notification");
+                    if (parent) {
+                        parent.classList.remove("show");
+                        setTimeout(() => parent.remove(), 200);
+                    }
+                });
             });
         })();
     </script>

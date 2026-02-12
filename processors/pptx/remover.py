@@ -9,6 +9,7 @@ from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 import logging
 import os
+import tempfile
 
 # Configure logging
 logging.basicConfig(
@@ -102,12 +103,28 @@ class PPTXWatermarkRemover:
                     total_removed += layout_removed
 
             # Ensure output directory exists
-            output_dir = os.path.dirname(output_path)
+            output_dir = os.path.dirname(output_path) or "."
             if output_dir and not os.path.exists(output_dir):
                 os.makedirs(output_dir)
 
-            # Save the cleaned presentation
-            prs.save(output_path)
+            # Save the cleaned presentation via a temporary file first
+            tmp_path = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    dir=output_dir, suffix=".pptx", delete=False
+                ) as tmp:
+                    tmp_path = tmp.name
+
+                prs.save(tmp_path)
+                os.replace(tmp_path, output_path)
+            finally:
+                if tmp_path and os.path.exists(tmp_path) and not os.path.samefile(
+                    tmp_path, output_path
+                ):
+                    try:
+                        os.unlink(tmp_path)
+                    except OSError:
+                        pass
 
             result["success"] = True
             result["watermarks_removed"] = total_removed

@@ -1,3 +1,5 @@
+import os
+import tempfile
 import fitz
 
 
@@ -19,7 +21,7 @@ class WatermarkRemover:
 
         for page_num in range(len(pdf_document)):
             page = pdf_document[page_num]
-            print(f"\nPage {page_num + 1}:")
+            print(f\"\nPage {page_num + 1}:\")
 
             # 1. Remove images in bottom right corner with target links
             images_removed = self._remove_corner_images_with_links(
@@ -32,17 +34,39 @@ class WatermarkRemover:
             total_links_removed += links_removed
 
             if not (images_removed or links_removed):
-                print("    No target elements found")
+                print(\"    No target elements found\")
 
-        # Save result
-        pdf_document.save(output_path)
-        pdf_document.close()
+        # Save result via a temporary file to avoid partial outputs on failure
+        output_dir = os.path.dirname(output_path) or \".\"
+        os.makedirs(output_dir, exist_ok=True)
 
-        print(f"\n{'=' * 60}")
-        print("RESULT:")
-        print(f"Links removed: {total_links_removed}")
-        print(f"Images removed: {total_images_removed}")
-        print(f"Cleaned file: {output_path}")
+        tmp_path = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                dir=output_dir, suffix=\".pdf\", delete=False
+            ) as tmp:
+                tmp_path = tmp.name
+
+            pdf_document.save(tmp_path)
+            pdf_document.close()
+
+            # Atomic replace into final location
+            os.replace(tmp_path, output_path)
+        finally:
+            # Best-effort cleanup if something went wrong before replace
+            if tmp_path and os.path.exists(tmp_path) and not os.path.samefile(
+                tmp_path, output_path
+            ):
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
+
+        print(f\"\n{'=' * 60}\")
+        print(\"RESULT:\")
+        print(f\"Links removed: {total_links_removed}\")
+        print(f\"Images removed: {total_images_removed}\")
+        print(f\"Cleaned file: {output_path}\")
 
         return total_images_removed, total_links_removed
 
